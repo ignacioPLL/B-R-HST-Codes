@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTS Duties Dashboard 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F3EE;
+    --surface: #FDFCFA;
+    --surface2: #EDECE8;
+    --border: #D8D5CE;
+    --border-light: #E8E5DF;
+    --text: #1A1917;
+    --text2: #6B6860;
+    --text3: #9E9B95;
+    --accent: #1A3A5C;
+    --accent-light: #E6EFF7;
+    --green: #0F6E56;
+    --green-bg: #E1F5EE;
+    --amber: #854F0B;
+    --amber-bg: #FAEEDA;
+    --red: #A32D2D;
+    --red-bg: #FCEBEB;
+    --r: 6px;
+    --rl: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .logo { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; letter-spacing: 0.08em; }
+  .logo span { opacity: 0.4; margin: 0 6px; }
+  .header-sub { font-size: 12px; opacity: 0.6; font-weight: 300; }
+
+  .main { max-width: 1140px; margin: 0 auto; padding: 1.75rem 1.5rem; }
+
+  .search-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--rl);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .search-input {
+    flex: 1;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 0 14px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text3); }
+  .search-hint { font-size: 12px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+
+  .layout { display: grid; grid-template-columns: 1fr 400px; gap: 1.25rem; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+  .results-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .results-count { font-size: 12px; font-family: 'IBM Plex Mono', monospace; color: var(--text2); }
+  .results-count strong { color: var(--text); }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--rl);
+    padding: 14px 16px;
+    margin-bottom: 7px;
+    cursor: pointer;
+    transition: border-color 0.12s, box-shadow 0.12s;
+  }
+  .result-card:hover { border-color: #9EB8D4; box-shadow: 0 2px 8px rgba(26,58,92,0.07); }
+  .result-card.active { border-color: var(--accent); border-left: 3px solid var(--accent); }
+
+  .rc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .rc-name { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.35; }
+  .rc-hst { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  .total-pill {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 11px;
+    border-radius: 99px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .pill-low  { background: var(--green-bg); color: var(--green); }
+  .pill-mid  { background: var(--amber-bg); color: var(--amber); }
+  .pill-high { background: var(--red-bg);   color: var(--red);   }
+
+  .rc-breakdown {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-light);
+  }
+  .rc-chip { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); }
+  .rc-chip strong { color: var(--text2); }
+
+  .empty {
+    text-align: center;
+    padding: 3.5rem 1rem;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .empty-icon { font-size: 36px; opacity: 0.15; margin-bottom: 10px; }
+
+  .detail-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--rl);
+    overflow: hidden;
+    position: sticky;
+    top: 1.25rem;
+  }
+  .dp-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .dp-header-label {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+  .dp-close { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 18px; line-height: 1; padding: 2px; }
+  .dp-body { padding: 1.25rem 1.5rem; }
+
+  .total-hero {
+    border-radius: var(--r);
+    padding: 18px 20px;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .th-label { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: rgba(255,255,255,0.55); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+  .th-value { font-family: 'IBM Plex Mono', monospace; font-size: 34px; font-weight: 500; color: #fff; }
+  .th-sub   { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+  .duty-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+  .duty-card { background: var(--bg); border-radius: var(--r); padding: 12px; }
+  .dc-label { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); letter-spacing: 0.06em; margin-bottom: 4px; text-transform: uppercase; }
+  .dc-value { font-size: 18px; font-family: 'IBM Plex Mono', monospace; font-weight: 500; color: var(--text); }
+  .dc-code  { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); margin-top: 3px; }
+
+  .section-label {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+    margin-top: 1.1rem;
+  }
+
+  .hst-row {
+    background: var(--bg);
+    border-radius: var(--r);
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-left: 2px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.12s;
+    overflow: hidden;
+  }
+  .hst-row:hover { border-color: var(--accent); }
+  .hst-row.selected { border-color: var(--accent); background: var(--accent-light); }
+  .hr-code { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--accent); }
+  .hr-total { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; float: right; }
+
+  .note-box {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+    background: var(--bg);
+    padding: 10px 12px;
+    border-radius: var(--r);
+    border-left: 2px solid var(--border);
+    margin-top: 6px;
+  }
+
+  .dp-empty {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text3);
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">HTS<span>/</span>DUTIES</div>
+  <div class="header-sub">USA Harmonized Tariff Schedule — 2026</div>
+</header>
+
+<div class="main">
+  <div class="search-bar">
+    <input class="search-input" id="searchInput" type="text"
+      placeholder="Search by product name — e.g. jacket, kids socks, blanket, robe..."
+      oninput="handleSearch()" autofocus>
+    <span class="search-hint" id="searchHint">104 products</span>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div id="resultsArea">
+        <div class="empty">
+          <div class="empty-icon">⌕</div>
+          Type a product name to search<br>
+          <span style="font-size:11px;opacity:0.7">e.g. "kids shirt", "blanket", "robe", "backpack"</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="detail-panel">
+        <div class="dp-header">
+          <span class="dp-header-label">Duty Detail</span>
+          <button class="dp-close" onclick="clearDetail()">×</button>
+        </div>
+        <div id="detailBody">
+          <div class="dp-empty">Select a product to view<br>full duty breakdown</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [{"item":"ADULT ONESIE","hst":"6114.30.3054","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"ADULT PLUSH ROBE","hst":"6108.92.0030","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"ADULT UNISEX SHIRT","hst":"6109.90.8030","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"ADULT UNISEX SHIRT","hst":"6110.30.3041","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"BABY ACCESSORY LARGE BOW","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"BABY ACCESSORY LARGE BOW","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"BABY BLANKET VISCOSE","hst":"6301.40.0020","sec301":"7.50%","sec122":"10.00%","gral":"8.50%","total":"26.00%","notes":""},{"item":"BABY COTTON SOCKS","hst":"6111.20.6050","sec301":"7.50%","sec122":"10.00%","gral":"8.10%","total":"25.60%","notes":""},{"item":"BABY JOGGER SET","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"BABY RASH GUARD ONE PIECE SWIMSUIT POLYESTER","hst":"6112.41.0040","sec301":"7.50%","sec122":"10.00%","gral":"24.90%","total":"42.40%","notes":""},{"item":"BABY SLEEPWEAR FOOTIE","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"BABY SLEEPWEAR FOOTIE","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"BABY SOCKS","hst":"6111.20.6050","sec301":"7.50%","sec122":"10.00%","gral":"8.10%","total":"25.60%","notes":""},{"item":"BABY SWADDLE AND BEANIE SET","hst":"6301.40.0020","sec301":"0.00%","sec122":"10.00%","gral":"8.50%","total":"18.50%","notes":""},{"item":"BASKET","hst":"4602.11.0900","sec301":"25.00%","sec122":"10.00%","gral":"10.00%","total":"45.00%","notes":""},{"item":"BLANKET - PLUSH","hst":"6301.40.0020","sec301":"7.50%","sec122":"10.00%","gral":"8.50%","total":"26.00%","notes":""},{"item":"BOY UNDERWEAR","hst":"6107.12.0020","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"BOYS CHINO PANT","hst":"6203.49.0530","sec301":"7.50%","sec122":"10.00%","gral":"27.90%","total":"45.40%","notes":""},{"item":"BOYS NECK ZIP UP","hst":"6110.30.3044","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"BOYS PANTS LINEN","hst":"6204.69.8044","sec301":"7.50%","sec122":"10.00%","gral":"2.80%","total":"20.30%","notes":""},{"item":"BOYS VEST BAMBOO","hst":"6110.90.9044","sec301":"7.50%","sec122":"10.00%","gral":"6.00%","total":"23.50%","notes":""},{"item":"BUCKET HAT","hst":"6505.00.1560","sec301":"7.50%","sec122":"10.00%","gral":"7.90%","total":"25.40%","notes":""},{"item":"BUMMIES","hst":"6111.30.1000","sec301":"7.50%","sec122":"10.00%","gral":"28.20%","total":"45.70%","notes":""},{"item":"CHANGING PAD","hst":"9404.90.2090","sec301":"7.50%","sec122":"10.00%","gral":"6.00%","total":"23.50%","notes":""},{"item":"CORDUROY PANT - BOYS","hst":"6203.42.0706","sec301":"7.50%","sec122":"10.00%","gral":"16.60%","total":"34.10%","notes":""},{"item":"CRIB SHEET","hst":"6302.10.0020","sec301":"7.50%","sec122":"10.00%","gral":"6.00%","total":"23.50%","notes":""},{"item":"DENIM JOGGER SHORT","hst":"6103.42.1070","sec301":"7.50%","sec122":"10.00%","gral":"16.10%","total":"33.60%","notes":""},{"item":"DRESS & SHORT SET GIRLS","hst":"6104.23.0042","sec301":"7.50%","sec122":"10.00%","gral":"FREE","total":"17.50%","notes":""},{"item":"EYELET SHORTS","hst":"6104.63.2060","sec301":"7.50%","sec122":"10.00%","gral":"28.20%","total":"45.70%","notes":""},{"item":"FLUTTER SLEEVE TOP","hst":"6106.20.2030","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"FOLDOVER FLARE LEGGINGS","hst":"6115.29.8040","sec301":"0.00%","sec122":"10.00%","gral":"16.00%","total":"26.00%","notes":""},{"item":"GIRL ONE PIECE SWIMSUIT VISCOSE","hst":"6112.41.0040","sec301":"7.50%","sec122":"10.00%","gral":"24.90%","total":"42.40%","notes":""},{"item":"GIRL UNDERWEAR","hst":"6108.22.9030","sec301":"7.50%","sec122":"10.00%","gral":"15.60%","total":"33.10%","notes":""},{"item":"GIRLS BAMBOO JACKET","hst":"6102.90.9030","sec301":"7.50%","sec122":"10.00%","gral":"5.70%","total":"23.20%","notes":""},{"item":"GIRLS JOGGER SET","hst":"6104.29.2090","sec301":"0.00%","sec122":"10.00%","gral":"FREE","total":"10.00%","notes":"In girls\u2019 jogger sets, the dominant garment is usually the top: the sweatshirt / hoodie / knit top. And many knit garments classified under 6110.x or 6109.x have duty base 0."},{"item":"GIRLS RAINCOAT","hst":"6202.40.4500","sec301":"7.50%","sec122":"10.00%","gral":"7.10%","total":"24.60%","notes":""},{"item":"GIRLS ROMPER","hst":"6114.90.9070","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"GIRLS SKORT","hst":"6104.53.2020","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"GIRLS SWEATSHIRT","hst":"6110.30.3059","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":"Man-made fibers: artificial vicose of bamboo or synthetic fibers such as Polyester, nylon, acrylic, Spandex."},{"item":"GIRLS T-SHIRT","hst":"6106.20.2030","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"HEADWRAP","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"HOODIE FOR WOMEN","hst":"6110.30.2063","sec301":"7.50%","sec122":"10.00%","gral":"6.30%","total":"23.80%","notes":""},{"item":"HOODIE UNISEX FOR ADULTS","hst":"6110.30.2063","sec301":"7.50%","sec122":"10.00%","gral":"6.30%","total":"23.80%","notes":""},{"item":"JACKET-PATCHES","hst":"6202.30.5071","sec301":"7.50%","sec122":"10.00%","gral":"8.90%","total":"26.40%","notes":""},{"item":"KIDS BAMBOO JACKET","hst":"6101.30.2020","sec301":"7.50%","sec122":"10.00%","gral":"28.20%","total":"45.70%","notes":""},{"item":"KIDS BUTTON DOWN SHIRT","hst":"6111.90.0530","sec301":"7.50%","sec122":"10.00%","gral":"13.60%","total":"31.10%","notes":""},{"item":"KIDS BUTTON DOWN SHIRT VISCOSE","hst":"6105.20.2030","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"KIDS CREW NECK SWEATSHIRT","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"KIDS HAT","hst":"6505.00.6090","sec301":"25.00%","sec122":"10.00%","gral":"6.00%","total":"41.00%","notes":"INSTEAD OF 9903.88.15 ENTER BY 9903.88.03"},{"item":"KIDS JACKET VISCOSE","hst":"6204.32.2030","sec301":"7.50%","sec122":"10.00%","gral":"9.40%","total":"26.90%","notes":""},{"item":"KIDS JOGGER SET","hst":"6103.23.0080","sec301":"7.50%","sec122":"10.00%","gral":"FREE","total":"17.50%","notes":""},{"item":"KIDS JOGGER SWEATPANTS","hst":"6203.49.0530","sec301":"7.50%","sec122":"10.00%","gral":"27.90%","total":"45.40%","notes":""},{"item":"KIDS LINEN SHORTS","hst":"6103.49.8026","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"KIDS LONG SLEEVE T-SHIRT","hst":"6109.90.1049","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"KIDS LOUNGEWEAR T-SHIRT & SHORTS SET (SET OF 2 PIECES)","hst":"6108.32.0025","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"KIDS SHORT SLEEVE HOODIE","hst":"6111.90.0530","sec301":"7.50%","sec122":"10.00%","gral":"13.60%","total":"31.10%","notes":""},{"item":"KIDS SKIRT GIRLS","hst":"6204.59.3010","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"KIDS SOCKS","hst":"6115.29.8010","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":"REVISE IF CAN APPLY 6111.20.6050"},{"item":"KIDS SUSPENDERS SHORTS LINEN","hst":"6111.90.5070","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"KIDS SWEATSHIRT","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":"BABY 0-24 months"},{"item":"KIDS SWEATSHIRT","hst":"6110.30.3044","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":"KIDS (no babies)"},{"item":"KIDS SWIM SHORTS","hst":"6211.11.1020","sec301":"7.50%","sec122":"10.00%","gral":"27.80%","total":"45.30%","notes":""},{"item":"KIDS T-SHIRT","hst":"6111.90.0530","sec301":"7.50%","sec122":"10.00%","gral":"13.60%","total":"31.10%","notes":""},{"item":"KIDS T-SHIRT","hst":"6109.90.1009","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"KIDS T-SHIRT & SHORTS SET","hst":"6103.29.2082","sec301":"7.50%","sec122":"10.00%","gral":"FREE","total":"17.50%","notes":"the base duty for 6103.29.2082 is 0% for sets when the determining garment is the T\u2011shirt."},{"item":"KIDS T-SHIRT & SHORTS SET","hst":"6112.41.0040","sec301":"7.50%","sec122":"10.00%","gral":"24.90%","total":"42.40%","notes":""},{"item":"MENS LOUNGE PANTS","hst":"6203.49.0515","sec301":"7.50%","sec122":"10.00%","gral":"27.90%","total":"45.40%","notes":""},{"item":"MENS SHIRT & PANTS LOUNGE SET VISCOSE (SET)","hst":"6107.22.0025","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"MENS SS POLO","hst":"6105.20.2010","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"MINKY BLANKET POLYESTER","hst":"6301.40.0020","sec301":"7.50%","sec122":"10.00%","gral":"8.50%","total":"26.00%","notes":""},{"item":"MOM DRESS","hst":"6104.44.2010","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"MOM PLEATED SKORT","hst":"6104.59.1030","sec301":"7.50%","sec122":"10.00%","gral":"8.00%","total":"25.50%","notes":""},{"item":"MOM SWEATSHIRT - LONG SLEEVE CREW NECK SWEATSHIRT","hst":"6110.30.3020","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":""},{"item":"PATTERN TIGHTS BUBBLE GUM","hst":"6111.20.6050","sec301":"7.50%","sec122":"10.00%","gral":"8.10%","total":"25.60%","notes":""},{"item":"POLYURETHANE BOOTS FOR GIRLS","hst":"6403.59.9061","sec301":"7.50%","sec122":"10.00%","gral":"10.00%","total":"27.50%","notes":""},{"item":"RUFFLE GIRLS SKORT","hst":"6104.53.2020","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"SHEET SET","hst":"6302.10.0020","sec301":"7.50%","sec122":"10.00%","gral":"6.00%","total":"23.50%","notes":""},{"item":"SHIRT AND BELL BOTTOMS PANTS SET","hst":"6108.11.0020","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"TODDLER BACKPACK","hst":"4202.92.1000","sec301":"25.00%","sec122":"10.00%","gral":"3.40%","total":"38.40%","notes":""},{"item":"TODDLER DRESS","hst":"6104.43.1020","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"TODDLER DRESS AND SHORT SET","hst":"6104.44.2020","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"TODDLER SHORTS","hst":"6111.90.0530","sec301":"7.50%","sec122":"10.00%","gral":"13.60%","total":"31.10%","notes":""},{"item":"TODDLER SHORTS","hst":"6103.43.1570","sec301":"7.50%","sec122":"10.00%","gral":"28.20%","total":"45.70%","notes":""},{"item":"TODDLER SLEEPSACK","hst":"9404.30.8000","sec301":"0.00%","sec122":"10.00%","gral":"9.00%","total":"19.00%","notes":""},{"item":"TODDLER TOP & TIGHTS","hst":"6108.11.0020","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"TODDLER TOP & TIGHTS VISCOSE (SET OF 2 PIECES)","hst":"6108.11.0020","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"TODDLER TWO PIECE PAJAMA","hst":"6108.11.0020","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"TODDLER TWO PIECE PAJAMA","hst":"6207.22.0000","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"TWIRL SKIRT BODYSUIT","hst":"6111.90.9000","sec301":"7.50%","sec122":"10.00%","gral":"5.60%","total":"23.10%","notes":""},{"item":"WOMENS LOUNGE PANTS","hst":"6108.11.0010","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"WOMENS LOUNGE SHIRT","hst":"6108.32.0010","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"WOMENS ROBE","hst":"6208.92.0010","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"WOMENS ROMPER VISCOSE","hst":"6211.43.0566","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"WOMENS RUFFLE BOTTOM PAJAMA SET","hst":"6108.32.0010","sec301":"7.50%","sec122":"10.00%","gral":"16.00%","total":"33.50%","notes":""},{"item":"WOMENS SHIRT & PANTS LOUNGE SET VISCOSE","hst":"6104.44.2010","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"WOMENS SHIRT & SHORTS LOUNGE SET","hst":"6108.11.0010","sec301":"7.50%","sec122":"10.00%","gral":"14.90%","total":"32.40%","notes":""},{"item":"WOMENS SWEATSHIRT","hst":"6110.30.2063","sec301":"7.50%","sec122":"10.00%","gral":"6.30%","total":"23.80%","notes":"with 30% or more silk"},{"item":"WOMENS SWEATSHIRT","hst":"6110.30.3020","sec301":"7.50%","sec122":"10.00%","gral":"32.00%","total":"49.50%","notes":"Man-made fibers: artificial vicose of bamboo or synthetic fibers such as Polyester, nylon, acrylic, Spandex."},{"item":"GIRL UNDERWEAR","hst":"6108.22.9030","sec301":"7.50%","sec122":"10.00%","gral":"15.60%","total":"33.10%","notes":""},{"item":"COTTON BASKET","hst":"4202.92.0809","sec301":"25.00%","sec122":"10.00%","gral":"7.00%","total":"42.00%","notes":""},{"item":"KIDS RAINCOAT","hst":"6201.40.4500","sec301":"7.50%","sec122":"10.00%","gral":"7.10%","total":"24.60%","notes":""},{"item":"BABY SLEEPWEAR ROMPER","hst":"6111.90.9000","sec301":"0.00%","sec122":"10.00%","gral":"5.60%","total":"15.60%","notes":""},{"item":"BABY SWADDLE AND BEANIE SET","hst":"6111.90.9000","sec301":"0.00%","sec122":"10.00%","gral":"5.60%","total":"15.60%","notes":""},{"item":"BED DUVET COVER BAMBOO","hst":"6302.10.0020","sec301":"7.50%","sec122":"10.00%","gral":"6.00%","total":"23.50%","notes":""}];
+
+function groupByItem(rows) {
+  const map = new Map();
+  rows.forEach(r => {
+    if (!map.has(r.item)) map.set(r.item, []);
+    map.get(r.item).push(r);
+  });
+  return map;
+}
+
+function parsePct(s) {
+  if (!s || s === 'FREE' || s === '0') return 0;
+  return parseFloat(s.replace('%','')) || 0;
+}
+
+function pillClass(pct) {
+  if (pct <= 25) return 'pill-low';
+  if (pct <= 38) return 'pill-mid';
+  return 'pill-high';
+}
+
+function heroColor(pct) {
+  if (pct <= 25) return '#0F6E56';
+  if (pct <= 38) return '#854F0B';
+  return '#7A1E1E';
+}
+
+let currentResults = [];
+let selectedItem = null;
+
+function handleSearch() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const hint = document.getElementById('searchHint');
+
+  if (!q) {
+    document.getElementById('resultsArea').innerHTML = `<div class="empty"><div class="empty-icon">⌕</div>Type a product name to search<br><span style="font-size:11px;opacity:0.7">e.g. "kids shirt", "blanket", "robe", "backpack"</span></div>`;
+    hint.textContent = '104 products';
+    clearDetail();
+    return;
+  }
+
+  const grouped = groupByItem(DATA);
+  const matches = [];
+  grouped.forEach((rows, name) => {
+    if (name.toLowerCase().includes(q)) matches.push({ name, rows });
+  });
+
+  currentResults = matches;
+  hint.textContent = matches.length + ' result' + (matches.length !== 1 ? 's' : '');
+  renderResults(matches);
+}
+
+function renderResults(matches) {
+  const area = document.getElementById('resultsArea');
+  if (matches.length === 0) {
+    area.innerHTML = `<div class="empty"><div class="empty-icon" style="font-size:28px">∅</div>No products found</div>`;
+    return;
+  }
+
+  let html = `<div class="results-meta"><div class="results-count"><strong>${matches.length}</strong> product${matches.length !== 1 ? 's' : ''} found</div></div>`;
+
+  matches.forEach((m, i) => {
+    const totals = m.rows.map(r => parsePct(r.total));
+    const maxTotal = Math.max(...totals);
+    const minTotal = Math.min(...totals);
+    const totalDisplay = m.rows.length > 1 && maxTotal !== minTotal
+      ? minTotal.toFixed(1) + '% – ' + maxTotal.toFixed(1) + '%'
+      : maxTotal.toFixed(1) + '%';
+    const pc = pillClass(maxTotal);
+    const first = m.rows[0];
+
+    html += `<div class="result-card" id="rcard-${i}" onclick="selectResult(${i})">
+      <div class="rc-top">
+        <div>
+          <div class="rc-name">${m.name}</div>
+          <div class="rc-hst">${m.rows.length > 1 ? m.rows.length + ' HTS codes' : first.hst}</div>
+        </div>
+        <div class="total-pill ${pc}">${totalDisplay}</div>
+      </div>
+      <div class="rc-breakdown">
+        <div class="rc-chip">Sec. 301 <strong>${first.sec301}</strong></div>
+        <div class="rc-chip">Sec. 122 <strong>${first.sec122}</strong></div>
+        <div class="rc-chip">Gen. Duty <strong>${first.gral}</strong></div>
+      </div>
+    </div>`;
+  });
+
+  area.innerHTML = html;
+}
+
+function selectResult(i) {
+  document.querySelectorAll('.result-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('rcard-' + i).classList.add('active');
+  selectedItem = currentResults[i];
+  renderDetail(selectedItem, 0);
+}
+
+function renderDetail(item, hstIdx) {
+  const row = item.rows[hstIdx];
+  const totalPct = parsePct(row.total);
+  const hc = heroColor(totalPct);
+
+  let multiHST = '';
+  if (item.rows.length > 1) {
+    multiHST = `<div class="section-label">HTS Codes — click to switch</div>`;
+    item.rows.forEach((r, idx) => {
+      const tp = parsePct(r.total);
+      const tColor = tp <= 25 ? 'var(--green)' : tp <= 38 ? 'var(--amber)' : 'var(--red)';
+      const snippet = r.notes ? r.notes.substring(0,55)+(r.notes.length>55?'…':'') : '';
+      multiHST += `<div class="hst-row ${idx === hstIdx ? 'selected' : ''}" onclick="switchHST(${idx})">
+        <span class="hr-code">${r.hst}</span>
+        <span class="hr-total" style="color:${tColor}">${r.total}</span>
+        <div style="clear:both"></div>
+        ${snippet ? `<div style="font-size:10px;color:var(--text3);margin-top:3px;font-family:'IBM Plex Mono',monospace;">${snippet}</div>` : ''}
+      </div>`;
+    });
+  }
+
+  const notesHtml = row.notes
+    ? `<div class="section-label">Notes</div><div class="note-box">${row.notes}</div>`
+    : '';
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="dp-body">
+      <div style="font-size:13px;font-weight:500;line-height:1.35;margin-bottom:3px;">${item.name}</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);margin-bottom:16px;">${row.hst}</div>
+
+      <div class="total-hero" style="background:${hc}">
+        <div>
+          <div class="th-label">Total Duty</div>
+          <div class="th-value">${row.total}</div>
+          <div class="th-sub">sum of all applicable duties</div>
+        </div>
+        <div style="opacity:0.2;font-family:'IBM Plex Mono',monospace;font-size:40px;font-weight:500;line-height:1;">Σ</div>
+      </div>
+
+      <div class="duty-grid">
+        <div class="duty-card">
+          <div class="dc-label">Section 301</div>
+          <div class="dc-value">${row.sec301}</div>
+          <div class="dc-code">9903.88.15</div>
+        </div>
+        <div class="duty-card">
+          <div class="dc-label">Section 122</div>
+          <div class="dc-value">${row.sec122}</div>
+          <div class="dc-code">9903.03.01</div>
+        </div>
+        <div class="duty-card">
+          <div class="dc-label">General Duty</div>
+          <div class="dc-value">${row.gral}</div>
+          <div class="dc-code">Col. 1</div>
+        </div>
+      </div>
+
+      ${multiHST}
+      ${notesHtml}
+    </div>`;
+}
+
+function switchHST(idx) {
+  renderDetail(selectedItem, idx);
+}
+
+function clearDetail() {
+  selectedItem = null;
+  document.getElementById('detailBody').innerHTML = `<div class="dp-empty">Select a product to view<br>full duty breakdown</div>`;
+  document.querySelectorAll('.result-card').forEach(c => c.classList.remove('active'));
+}
+</script>
+</body>
+</html>
